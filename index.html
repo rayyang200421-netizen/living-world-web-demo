@@ -10,7 +10,7 @@
 :root { --sky: #CFE8F0; --paper: #ECEAE0; --paper-deep: #E2DED0; --ink: #1F2421; --ink-soft: #5f645e; --line: #d3cfc2; --accent: #E0692B; }
 html, body { margin: 0; padding: 0; height: 100%; background: var(--sky); color: var(--ink); overflow: hidden;
 	font-family: "Segoe UI", "Helvetica Neue", Arial, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; }
-#canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; outline: none; }
+#canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; outline: none; touch-action: none; }
 .overlay { position: fixed; inset: 0; display: flex; padding: 20px; box-sizing: border-box; background: var(--sky); z-index: 10; overflow: auto; }
 .card { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; width: 100%; max-width: 560px; margin: auto;
 	box-shadow: 0 14px 48px rgba(31, 36, 33, 0.18); overflow: hidden; }
@@ -38,8 +38,12 @@ button:disabled { opacity: 0.55; cursor: default; }
 .controls { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 13.5px; color: #3b403c; margin: 0 0 12px; }
 .controls b { color: var(--ink); font-weight: 600; }
 .small { font-size: 12px; color: var(--ink-soft); line-height: 1.45; margin: 0 0 6px; }
-#mobile-note { display: none; }
-@media (hover: none) and (pointer: coarse), (max-width: 520px) { #mobile-note { display: block; } }
+#mobile-note, .touch-only { display: none; }
+@media (hover: none) and (pointer: coarse) {
+	#mobile-note { display: block; }
+	.controls.touch-only { display: grid; }
+	.mouse-only { display: none; }
+}
 @media (max-width: 860px) {
 	.card.intro { grid-template-columns: 1fr; }
 	.side { border-right: 0; border-top: 1px solid var(--line); order: 2; }
@@ -50,6 +54,8 @@ button:disabled { opacity: 0.55; cursor: default; }
 #loading-text { font-size: 15px; }
 #error-text { white-space: pre-line; }
 #fullscreen-btn { position: fixed; right: 14px; bottom: 46px; z-index: 5; padding: 6px 12px; font-size: 13px; background: var(--paper); opacity: 0.92; display: none; }
+/* touch screens: under the top bar, clear of the view buttons at the bottom (after the rule above, which it overrides) */
+@media (hover: none) and (pointer: coarse) { #fullscreen-btn { bottom: auto; top: 48px; right: 8px; } }
 #stats { position: fixed; left: 10px; top: 46px; z-index: 6; background: rgba(236, 234, 224, 0.92); border: 1px solid var(--line); border-radius: 6px;
 	padding: 6px 10px; font: 12px/1.4 Consolas, monospace; display: none; }
 </style>
@@ -67,7 +73,13 @@ button:disabled { opacity: 0.55; cursor: default; }
 			<img class="hero" src="preview.jpg" width="1280" height="720" alt="The round city model of Downtown Los Angeles, seen from above" onerror="this.style.display='none'">
 			<div class="how">
 				<div class="kicker">How to look around · 操作</div>
-				<div class="controls">
+				<div class="controls touch-only">
+					<b>Tap the ground</b><span>walk · 点地面走路</span>
+					<b>Zoom in / out</b><span>buttons · 缩放按钮</span>
+					<b>Turn left / right</b><span>turn around the city · 旋转按钮</span>
+					<b>Follow · Panorama</b><span>back to 101 · whole city · 回到 101 · 全景</span>
+				</div>
+				<div class="controls mouse-only">
 					<b>Left-click ground</b><span>walk · 点地面走路</span>
 					<b>Mouse wheel</b><span>zoom · 缩放</span>
 					<b>Right-drag / Q E</b><span>turn around the city · 旋转视角</span>
@@ -89,8 +101,9 @@ button:disabled { opacity: 0.55; cursor: default; }
 				<button id="start-btn" class="primary">开始参观 · Start tour</button>
 				<button id="fullscreen-intro-btn">全屏 · Fullscreen</button>
 			</div>
-			<p id="mobile-note" class="notice">手机暂不支持触屏漫游，请用电脑浏览器打开。<br>Touch controls are not supported yet; please open this page on a computer (Chrome, Edge or Firefox).</p>
-			<p class="small" id="size-note">Works best in a recent Chrome, Edge or Firefox on a computer with a mouse.</p>
+			<p id="mobile-note" class="notice">手机：点地面走路，用屏幕按钮旋转和缩放。首次下载较大，建议用 Wi-Fi；较旧的手机可能打不开。<br>Phones: tap the ground to walk, use the on-screen buttons to turn and zoom. The first download is large (Wi-Fi advised); older phones may not manage it.</p>
+			<p class="small" id="size-note"><span class="mouse-only">Works best in a recent Chrome, Edge or Firefox on a computer with a mouse.</span></p>
+			<p class="small">版本 Version 2026-12-06 · 地图 map 2026-12-04 · 设计方案／模拟演示，并非实测城市行为。Design concept and simulation, not measured city behaviour.</p>
 		</section>
 	</main>
 </div>
@@ -118,7 +131,7 @@ button:disabled { opacity: 0.55; cursor: default; }
 
 <script src="index.js"></script>
 <script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":28730064,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":33521892,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 (function () {
 	const $ = (id) => document.getElementById(id);
@@ -137,6 +150,9 @@ const GODOT_THREADS_ENABLED = false;
 	}
 	$('fullscreen-btn').addEventListener('click', toggleFullscreen);
 	$('fullscreen-intro-btn').addEventListener('click', toggleFullscreen);
+	// iPhone Safari has no page fullscreen: no button that does nothing
+	const canFullscreen = !!(document.fullscreenEnabled && document.documentElement.requestFullscreen);
+	if (!canFullscreen) $('fullscreen-intro-btn').style.display = 'none';
 	document.addEventListener('fullscreenchange', () => {
 		$('fullscreen-btn').textContent = document.fullscreenElement ? '退出全屏 Exit fullscreen' : '⛶ 全屏 Fullscreen';
 		$('canvas').focus();
@@ -149,7 +165,7 @@ const GODOT_THREADS_ENABLED = false;
 			timings.ready = performance.now();
 			timings.buildSeconds = parseFloat(seconds);
 			show(null);
-			$('fullscreen-btn').style.display = 'block';
+			$('fullscreen-btn').style.display = canFullscreen ? 'block' : 'none';
 			$('canvas').focus();
 			const report = {
 				download_s: ((timings.downloaded - timings.start) / 1000).toFixed(1),
@@ -172,7 +188,7 @@ const GODOT_THREADS_ENABLED = false;
 	const sizes = GODOT_CONFIG.fileSizes || {};
 	const totalMb = Object.keys(sizes).reduce((sum, k) => sum + sizes[k], 0) / 1048576;
 	if (totalMb > 0) {
-		$('size-note').textContent = 'First visit downloads about ' + Math.round(totalMb) + ' MB (later visits load from the browser cache). ' + $('size-note').textContent;
+		$('size-note').insertAdjacentText('afterbegin', 'First visit downloads about ' + Math.round(totalMb) + ' MB (later visits load from the browser cache). ');
 	}
 	const engine = new Engine(GODOT_CONFIG);
 	$('start-btn').addEventListener('click', () => {
