@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+<title>Living Miniature World</title>
+<meta name="description" content="Walk a living miniature of Downtown Los Angeles around the Angels Knoll site. Opens in the browser, nothing to install.">
+<meta name="theme-color" content="#CFE8F0">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Living Miniature World">
+<meta property="og:description" content="Walk a living miniature of Downtown Los Angeles around the Angels Knoll site. Opens in the browser, nothing to install.">
+<meta property="og:url" content="https://rayyang200421-netizen.github.io/living-world-web-demo/full/">
+<meta property="og:image" content="https://rayyang200421-netizen.github.io/living-world-web-demo/preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<!-- Loading page for the Living Miniature World web builds. English only: the game switches language itself, from its own menu. -->
+<!-- Made by work/make_site.js from work/loading_page.html; page kind: full -->
+<style>
+:root { --sky: #CFE8F0; --ink: #1F2421; --ink-soft: #4f554f; --accent: #E0692B; }
+html, body { margin: 0; padding: 0; border: 0; height: 100%; overflow: hidden; background: var(--sky); color: var(--ink);
+	touch-action: none; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+#canvas { display: block; margin: 0; padding: 0; border: 0; }
+#canvas:focus { outline: none; }
+.screen { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; box-sizing: border-box;
+	padding: 16px 16px 10px; background: var(--sky); overflow: auto; transition: opacity 0.45s ease; }
+.screen.done { opacity: 0; pointer-events: none; }
+.panel { width: 100%; max-width: 640px; margin: auto 0; text-align: center; }
+.hero { display: block; width: 100%; height: auto; max-height: 44vh; object-fit: contain; margin: 0 auto 6px; }
+h1 { margin: 2px 0 2px; font-size: 30px; line-height: 1.15; letter-spacing: -0.01em; font-weight: 700; }
+.sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 15px; }
+.bar { position: relative; height: 8px; max-width: 340px; margin: 0 auto 10px; background: rgba(31, 36, 33, 0.13); border-radius: 4px; overflow: hidden; }
+.fill { height: 100%; width: 0; background: var(--accent); border-radius: 4px; transition: width 0.25s ease; }
+.bar.busy .fill { width: 36%; transition: none; animation: slide 1.5s ease-in-out infinite; }
+@keyframes slide { from { transform: translateX(-110%); } to { transform: translateX(290%); } }
+.state { margin: 0; min-height: 1.4em; font-size: 15px; font-variant-numeric: tabular-nums; }
+.later { margin: 6px 0 0; min-height: 1.3em; font-size: 13px; color: var(--ink-soft); }
+.problem { max-width: 460px; margin: 4px auto 0; }
+.problem[hidden], .hint[hidden] { display: none; }
+.problem .title { margin: 0 0 6px; font-size: 18px; font-weight: 700; }
+.problem p { margin: 0 0 10px; font-size: 15px; line-height: 1.45; }
+.problem .detail { font-size: 12px; color: var(--ink-soft); word-break: break-word; }
+button { font: inherit; font-size: 15px; font-weight: 600; padding: 10px 24px; margin: 4px 0 12px; border-radius: 6px; cursor: pointer;
+	border: 1px solid var(--accent); background: var(--accent); color: #fff; }
+button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.credits { margin: 14px 0 0; max-width: 760px; font-size: 11px; line-height: 1.5; color: var(--ink-soft); text-align: center; }
+.credits a { color: inherit; }
+@media (max-width: 480px) { .credits { font-size: 10px; } }
+@media (max-height: 460px) { .hero { max-height: 34vh; } h1 { font-size: 24px; } .sub { margin-bottom: 10px; } .credits { margin-top: 8px; } }
+@media (prefers-reduced-motion: reduce) { .bar.busy .fill { width: 100%; animation: none; opacity: 0.6; } .screen { transition: none; } }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0">Your browser does not support the canvas element.</canvas>
+<noscript><div class="screen"><div class="panel"><h1>Living Miniature World</h1><p class="sub">This page needs JavaScript.</p></div></div></noscript>
+
+<div id="screen" class="screen">
+	<div class="panel">
+		<img class="hero" src="../preview.jpg" width="1280" height="720" alt="The round model of Downtown Los Angeles seen from above" onerror="this.style.display='none'">
+		<h1>Living Miniature World</h1>
+		<p class="sub">Angels Knoll · Downtown Los Angeles</p>
+		<div id="loading" role="status" aria-live="polite">
+			<div class="bar" id="bar"><div class="fill" id="fill"></div></div>
+			<p class="state" id="state">Loading the town…</p>
+			<p class="later" id="later"></p>
+		</div>
+		<div class="problem" id="problem" role="alert" hidden>
+			<p class="title" id="problem-title">The town could not start</p>
+			<p id="problem-text"></p>
+			<button type="button" id="retry">Try again</button>
+			<p class="hint" id="problem-hint" hidden>Opened inside another app? Open this page in Safari or Chrome instead.</p>
+			<p class="detail" id="problem-detail"></p>
+		</div>
+	</div>
+	<p class="credits">Research prototype · residents and their stories are fictional · the Angels Knoll building is a concept design, not built<br>
+	Map data © OpenStreetMap contributors (ODbL) · Buildings: LARIAC, County of Los Angeles (Pictometry, EagleView) · Streets: City of Los Angeles ·
+	Elevation: USGS 3DEP lidar (2023) · Made with Godot Engine · <a href="LICENSES.txt">Licenses</a> · <a href="OFL.txt">Font license</a></p>
+</div>
+
+<script>
+"use strict";
+(function () {
+	const PAGE = "full";              // "auto" (site root), "phone" or "full"
+	const BASE_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"experimentalVK":false,"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const SIZES = {"phone":{"pck":29420924,"wasm":39514754},"full":{"pck":50703600,"wasm":39514754}};
+	const RETRIES = 2;                     // automatic reloads after a dropped download
+	const STALL_MS = 45000;                // no download progress for this long counts as a dropped download
+	const QUICK_FRAME_MS = 250, QUICK_FRAMES = 20, LONG_FRAME_MS = 700, NO_FREEZE_MS = 8000;
+
+	const $ = (id) => document.getElementById(id);
+	const retryKey = "lw-retry:" + location.pathname;
+	let finished = false, stallTimer = 0;
+
+	function pickBuild() {
+		if (PAGE !== "auto") return PAGE;
+		const asked = new URLSearchParams(location.search).get("version");
+		if (asked === "phone" || asked === "full") return asked;
+		const coarse = window.matchMedia && matchMedia("(hover: none) and (pointer: coarse)").matches;
+		const mobile = /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(navigator.userAgent);
+		const iPad = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+		return coarse || mobile || iPad ? "phone" : "full";
+	}
+
+	function retriesUsed() {
+		try { return Number(sessionStorage.getItem(retryKey) || 0); } catch (e) { return RETRIES; }
+	}
+
+	function setRetriesUsed(n) {
+		try { n ? sessionStorage.setItem(retryKey, String(n)) : sessionStorage.removeItem(retryKey); } catch (e) { /* private mode: no automatic retry */ }
+	}
+
+	function inOtherApp() {
+		return /MicroMessenger|WeChat|Instagram|FBAN|FBAV|FB_IAB|Line\/|LinkedInApp|Snapchat|TikTok|musical_ly|Twitter|WhatsApp|Weibo|QQ\//i.test(navigator.userAgent);
+	}
+
+	function setProgress(fraction) {
+		$("bar").classList.remove("busy");
+		$("fill").style.width = (Math.max(0, Math.min(1, fraction)) * 100).toFixed(1) + "%";
+	}
+
+	function setState(text, busy) {
+		$("state").textContent = text;
+		$("bar").classList.toggle("busy", !!busy);
+	}
+
+	function showProblem(kind, detail) {
+		finished = true;
+		clearTimeout(stallTimer);
+		const texts = {
+			browser: "This browser can't run the 3D town. It needs WebGL 2 and WebAssembly, which recent Safari, Chrome, Edge and Firefox have.",
+			network: "The download stopped before the town arrived. Check the connection, then try again.",
+			other: "Something went wrong while the town was starting. Trying again usually helps.",
+		};
+		$("loading").hidden = true;
+		$("problem").hidden = false;
+		$("problem-text").textContent = texts[kind] || texts.other;
+		$("problem-hint").hidden = !inOtherApp();
+		$("problem-detail").textContent = detail ? String(detail) : "";
+		$("retry").focus();
+	}
+
+	function isNetworkError(err) {
+		const text = String((err && (err.message || err)) || "");
+		return (err && err.name === "TypeError") || /load failed|failed to fetch|network|fetch|download|aborted|timed? ?out/i.test(text);
+	}
+
+	function failed(err) {
+		console.error(err);
+		if (finished) return;
+		if (isNetworkError(err) && retriesUsed() < RETRIES && navigator.onLine !== false) {
+			setRetriesUsed(retriesUsed() + 1);
+			finished = true;
+			setState("The connection dropped, trying again…", true);
+			setTimeout(() => location.reload(), 1500);
+			return;
+		}
+		showProblem(isNetworkError(err) ? "network" : "other", err && (err.message || err));
+	}
+
+	function armStallTimer() {
+		clearTimeout(stallTimer);
+		stallTimer = setTimeout(() => failed(new Error("Download stalled: no data for " + STALL_MS / 1000 + " s")), STALL_MS);
+	}
+
+	// The town is built in one long step after the engine starts; the page stays up until the frames come quickly again.
+	function waitUntilPlayable(engineStartedAt) {
+		let last = performance.now(), quick = 0, sawFreeze = engineStartedAt.sawFreeze;
+		const started = last;
+		function frame(now) {
+			if (finished) return;
+			const gap = now - last;
+			last = now;
+			if (gap > LONG_FRAME_MS) sawFreeze = true;
+			quick = gap < QUICK_FRAME_MS ? quick + 1 : 0;
+			if (quick >= QUICK_FRAMES && (sawFreeze || now - started > NO_FREEZE_MS)) {
+				reveal();
+				return;
+			}
+			requestAnimationFrame(frame);
+		}
+		requestAnimationFrame(frame);
+	}
+
+	function reveal() {
+		finished = true;
+		setRetriesUsed(0);
+		const screen = $("screen");
+		screen.classList.add("done");
+		setTimeout(() => screen.remove(), 500);
+		const canvas = $("canvas");
+		if (canvas && canvas.focus) canvas.focus();
+	}
+
+	function loadScript(src) {
+		return new Promise((resolve, reject) => {
+			const s = document.createElement("script");
+			s.src = src;
+			s.onload = resolve;
+			s.onerror = () => reject(new TypeError("Failed to fetch " + src));
+			document.head.appendChild(s);
+		});
+	}
+
+	function start() {
+		const build = pickBuild();
+		const exe = (PAGE === "auto" ? build + "/" : "") + "index";
+		const sizes = SIZES[build];
+		const fileSizes = {};
+		fileSizes[exe + ".pck"] = sizes.pck;
+		fileSizes[exe + ".wasm"] = sizes.wasm;
+		const config = Object.assign({}, BASE_CONFIG, { executable: exe, fileSizes: fileSizes });
+		document.documentElement.dataset.build = build;
+		setProgress(0);
+		armStallTimer();
+
+		loadScript(exe + ".js").then(() => {
+			const missing = Engine.getMissingFeatures({ threads: false });
+			if (missing.length !== 0) {
+				showProblem("browser", "Missing: " + missing.join("; "));
+				return;
+			}
+			const engine = new Engine(config);
+			// Watch for the long step while the engine starts, so a town built inside the start call still counts.
+			const startedInfo = { sawFreeze: false };
+			let lastTick = performance.now(), ticking = true;
+			(function tick(now) {
+				if (!ticking) return;
+				if (now - lastTick > LONG_FRAME_MS) startedInfo.sawFreeze = true;
+				lastTick = now;
+				requestAnimationFrame(tick);
+			})(lastTick);
+			engine.startGame({
+				onProgress: function (current, total) {
+					if (finished) return;
+					if (current > 0 && total > 0) {
+						if (current < total) {
+							armStallTimer();
+							setProgress(current / total);
+							setState("Loading the town… " + Math.floor((current / total) * 100) + "%");
+						} else {
+							clearTimeout(stallTimer);
+							setProgress(1);
+							// what follows (engine start + building the town) holds the page still; say so before it starts
+							setState("Building the town…", true);
+							$("later").textContent = "The screen may pause for a moment while the town is built.";
+						}
+					}
+				},
+			}).then(() => {
+				ticking = false;
+				clearTimeout(stallTimer);
+				if (finished) return;
+				setState("Building the town…", true);
+				waitUntilPlayable(startedInfo);
+			}, (err) => { ticking = false; failed(err); });
+		}, failed);
+	}
+
+	$("retry").addEventListener("click", () => { setRetriesUsed(0); location.reload(); });
+	window.addEventListener("unhandledrejection", (e) => { if (!finished && isNetworkError(e.reason)) failed(e.reason); });
+	start();
+})();
+</script>
+</body>
+</html>
