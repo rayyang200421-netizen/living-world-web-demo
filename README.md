@@ -14,6 +14,7 @@ Research prototype: residents and their stories are fictional; the Angels Knoll 
 
 ## Versions
 
+- **2026-12-11**: fix: Theo, an outreach worker, no longer starts inside the planter by the community table, where he shook all day; anyone pushed out of something solid for more than 0.75 s is now moved onto free ground nearby.
 - **2026-12-10**: the game itself (101, the residents, traffic, the plaza, shops, community, the language switch) replaces the web tour; English loading page that starts by itself; phone version with the small map.
 - **2026-12-06**: web tour, map of 2026-12-04 (commit `0b8c176`).
 - **2026-12-03**: first web tour (commit `c69a6b6`).
